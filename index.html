@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tools</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+        .card {
+            transition: all 0.25s ease;
+            background: #1e293b;
+            border: 1px solid #334155;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: #60a5fa;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5);
+        }
+        .favicon {
+            transition: transform 0.3s ease;
+        }
+        .card:hover .favicon {
+            transform: scale(1.2);
+        }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen">
+    <div class="max-w-7xl mx-auto px-5 py-10">
+        <!-- Header -->
+        <div class="flex flex-col sm:flex-row justify-between items-center mb-10 gap-5">
+            <div>
+                <h1 class="text-4xl font-bold flex items-center gap-3">
+                    <i class="fa-solid fa-robot text-4xl text-blue-400"></i>
+                    Daily Tools
+                </h1>
+            </div>
+
+            <div class="flex items-center gap-4 w-full sm:w-auto">
+                <div class="relative flex-1 sm:flex-none sm:w-72">
+                    <i class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                    <input id="searchInput" type="text" placeholder="Search..." 
+                           class="w-full bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl py-3 pl-11 pr-4 outline-none"
+                           onkeyup="filterTools()">
+                </div>
+                <button onclick="showAddModal()" 
+                        class="bg-blue-600 hover:bg-blue-500 px-6 py-3 rounded-xl font-medium flex items-center gap-2 shadow-md shadow-blue-900/30">
+                    <i class="fa-solid fa-plus text-sm"></i> Add
+                </button>
+            </div>
+        </div>
+
+        <!-- Count -->
+        <div class="text-sm text-gray-500 mb-6 px-1">
+            <span id="count">0</span> tools
+        </div>
+
+        <!-- Tools Grid -->
+        <div id="toolsGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
+            <!-- Cards injected here -->
+        </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div id="modal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center px-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-6">
+            <div class="flex justify-between items-center mb-5">
+                <h2 id="modalTitle" class="text-xl font-semibold">Add Tool</h2>
+                <button onclick="hideModal()" class="text-gray-400 hover:text-white text-2xl">×</button>
+            </div>
+            <div class="space-y-5">
+                <div>
+                    <input id="toolName" type="text" placeholder="Name (e.g. Gmail)" 
+                           class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <input id="toolUrl" type="text" placeholder="https://gmail.com" 
+                           class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 outline-none focus:border-blue-500">
+                </div>
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button onclick="hideModal()" class="flex-1 py-3 border border-slate-700 rounded-xl hover:bg-slate-800">Cancel</button>
+                <button onclick="saveTool()" class="flex-1 py-3 bg-blue-600 rounded-xl hover:bg-blue-500 font-medium">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const defaultTools = [
+            { id: 1, name: "ChatGPT", url: "https://chat.openai.com" },
+            { id: 2, name: "Grok", url: "https://grok.x.ai" },
+            { id: 3, name: "Google", url: "https://google.com" },
+            { id: 4, name: "Gmail", url: "https://mail.google.com" },
+            { id: 5, name: "YouTube", url: "https://youtube.com" },
+            { id: 6, name: "GitHub", url: "https://github.com" },
+            { id: 7, name: "Claude", url: "https://claude.ai" },
+            { id: 8, name: "Gemini", url: "https://gemini.google.com" },
+            { id: 9, name: "X / Twitter", url: "https://x.com" }
+        ];
+
+        let tools = [];
+        let editingId = null;
+
+        function getFavicon(url) {
+            try {
+                const domain = new URL(url).hostname;
+                return `https://www.google.com/s2/favicons?sz=64&domain=${domain}`;
+            } catch {
+                return 'https://via.placeholder.com/64?text=🔗';
+            }
+        }
+
+        function renderTools(filtered = tools) {
+            const grid = document.getElementById('toolsGrid');
+            grid.innerHTML = '';
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div class="col-span-full text-center py-16 text-gray-500">No tools found</div>';
+                return;
+            }
+
+            filtered.forEach(tool => {
+                const card = document.createElement('div');
+                card.className = 'card rounded-xl p-2.5 flex flex-col items-center text-center group cursor-pointer min-h-[68px]';
+                card.onclick = () => window.open(tool.url, '_blank');
+
+                card.innerHTML = `
+                    <div class="relative mb-2">
+                        <img src="${getFavicon(tool.url)}" class="favicon w-8 h-8 rounded-md bg-white/10 p-1 shadow-sm" 
+                             onerror="this.src='https://via.placeholder.com/64?text=🔗'">
+                        <button onclick="event.stopPropagation(); deleteTool(${tool.id})" 
+                                class="absolute -top-1 -right-1 bg-red-600 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            ×
+                        </button>
+                    </div>
+                    <h3 class="font-medium text-[11px] leading-tight line-clamp-2">${tool.name}</h3>
+                `;
+
+                grid.appendChild(card);
+            });
+
+            document.getElementById('count').textContent = filtered.length;
+        }
+
+        function filterTools() {
+            const term = document.getElementById('searchInput').value.toLowerCase().trim();
+            const filtered = term ? tools.filter(t => t.name.toLowerCase().includes(term)) : tools;
+            renderTools(filtered);
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('myTools', JSON.stringify(tools));
+        }
+
+        function loadTools() {
+            const saved = localStorage.getItem('myTools');
+            tools = saved ? JSON.parse(saved) : [...defaultTools];
+            renderTools();
+        }
+
+        function showAddModal() {
+            editingId = null;
+            document.getElementById('modalTitle').textContent = 'Add Tool';
+            document.getElementById('toolName').value = '';
+            document.getElementById('toolUrl').value = '';
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function hideModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        function saveTool() {
+            let name = document.getElementById('toolName').value.trim();
+            let url = document.getElementById('toolUrl').value.trim();
+
+            if (!name || !url) return alert('Name and URL required');
+
+            if (!url.match(/^https?:\/\//)) url = 'https://' + url;
+
+            if (editingId !== null) {
+                const t = tools.find(t => t.id === editingId);
+                if (t) { t.name = name; t.url = url; }
+            } else {
+                const newId = tools.length ? Math.max(...tools.map(t => t.id)) + 1 : 1;
+                tools.push({ id: newId, name, url });
+            }
+
+            saveToStorage();
+            renderTools();
+            hideModal();
+        }
+
+        function deleteTool(id) {
+            if (!confirm('Delete this tool?')) return;
+            tools = tools.filter(t => t.id !== id);
+            saveToStorage();
+            renderTools();
+        }
+
+        // Init
+        window.onload = () => {
+            loadTools();
+            document.getElementById('modal').addEventListener('click', e => {
+                if (e.target.id === 'modal') hideModal();
+            });
+        };
+    </script>
+</body>
+</html>
